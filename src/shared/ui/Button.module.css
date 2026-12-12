@@ -1,0 +1,42 @@
+.button {
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--w-medium);
+  color: var(--ink2);
+  background: transparent;
+  border: 0;
+  margin: 0;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s1);
+  min-height: var(--touch);
+  border-radius: var(--r-small);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.button:active:not(:disabled) {
+  background: var(--pressed);
+  transform: translateY(var(--press-offset));
+}
+
+.button:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: var(--focus-ring);
+}
+
+.button:disabled {
+  color: var(--disabled);
+  cursor: default;
+}
+
+.text {
+  padding: 0 var(--s2);
+}
+
+.icon {
+  min-width: var(--touch);
+  padding: 0;
+}

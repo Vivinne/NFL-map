@@ -1,0 +1,19 @@
+{
+  "forbidden": [
+    { "name": "no-circular", "severity": "error", "from": {}, "to": { "circular": true } },
+    { "name": "shared-is-lowest", "severity": "error", "from": { "path": "^src/shared/" }, "to": { "path": "^src/(data|core|features|layout|flows|shell|app)/" } },
+    { "name": "data-uses-shared-only", "severity": "error", "from": { "path": "^src/data/" }, "to": { "path": "^src/(core|features|layout|flows|shell|app)/" } },
+    { "name": "core-below-features", "severity": "error", "from": { "path": "^src/core/" }, "to": { "path": "^src/(features|layout|flows|shell|app)/" } },
+    { "name": "features-below-flows", "severity": "error", "from": { "path": "^src/(features|layout)/" }, "to": { "path": "^src/(flows|shell|app)/" } },
+    { "name": "layout-has-no-features", "severity": "error", "from": { "path": "^src/layout/" }, "to": { "path": "^src/features/" } },
+    { "name": "features-do-not-import-layout", "severity": "error", "from": { "path": "^src/features/" }, "to": { "path": "^src/layout/" } },
+    { "name": "no-feature-to-feature", "severity": "error", "from": { "path": "^src/features/([^/]+)/" }, "to": { "path": "^src/features/", "pathNot": "^src/features/$1/" } },
+    { "name": "flows-below-shell", "severity": "error", "from": { "path": "^src/flows/" }, "to": { "path": "^src/(shell|app)/" } }
+  ],
+  "options": {
+    "doNotFollow": { "path": "node_modules" },
+    "tsPreCompilationDeps": true,
+    "tsConfig": { "fileName": "tsconfig.json" },
+    "exclude": { "path": "\\.test\\.tsx?$" }
+  }
+}

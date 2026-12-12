@@ -1,0 +1,18 @@
+.logo {
+  display: block;
+  flex: none;
+  object-fit: contain;
+  filter: var(--logo-shadow-filter);
+  pointer-events: none;
+}
+
+.fallback {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font);
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  font-weight: var(--w-semibold);
+}

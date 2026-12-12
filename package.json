@@ -1,0 +1,44 @@
+{
+  "name": "nfl-stadium-map",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "data": "tsx scripts/data/build-data.ts",
+    "typecheck": "tsc --noEmit",
+    "check:rules": "tsx scripts/checks/run-checks.ts",
+    "check:deps": "depcruise src --config .dependency-cruiser.json",
+    "test": "vitest run",
+    "test:static": "npm run typecheck && npm run check:rules && npm run check:deps"
+  },
+  "dependencies": {
+    "@fontsource/noto-sans-tc": "5.3.2",
+    "@fontsource/plus-jakarta-sans": "5.3.1",
+    "d3-geo": "3.1.2",
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "topojson-client": "3.1.0",
+    "us-atlas": "3.0.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.0",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@types/d3-geo": "3.1.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/topojson-client": "3.1.5",
+    "@types/topojson-specification": "1.0.5",
+    "@vitejs/plugin-react": "6.3.1",
+    "dependency-cruiser": "18.9.1",
+    "jsdom": "31.2.0",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2"
+  }
+}

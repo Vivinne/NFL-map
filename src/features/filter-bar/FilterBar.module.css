@@ -1,0 +1,73 @@
+.bar {
+  display: flex;
+  align-items: stretch;
+  gap: var(--s2);
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.group {
+  display: flex;
+  align-items: stretch;
+}
+
+.divider {
+  align-self: center;
+  width: var(--hairline);
+  height: var(--s4);
+  background: var(--line);
+}
+
+.tab {
+  --tab-underline: var(--ink);
+  position: relative;
+  font-family: var(--font);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--w-medium);
+  color: var(--ink3);
+  background: transparent;
+  border: 0;
+  padding: 0 var(--s3);
+  min-height: var(--touch);
+  cursor: pointer;
+  white-space: nowrap;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (pointer: fine) {
+  .tab {
+    min-height: var(--pointer);
+  }
+}
+
+.tab[data-selected] {
+  color: var(--ink);
+  font-weight: var(--w-semibold);
+}
+
+.tab[data-selected]::after {
+  content: "";
+  position: absolute;
+  left: var(--s3);
+  right: var(--s3);
+  bottom: 0;
+  height: var(--underline);
+  background: var(--tab-underline);
+}
+
+.tab:active:not(:disabled) {
+  background: var(--pressed);
+  transform: translateY(var(--press-offset));
+}
+
+.tab:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: calc(var(--focus-ring) * -1);
+}
+
+.tab:disabled {
+  color: var(--disabled);
+  cursor: default;
+}

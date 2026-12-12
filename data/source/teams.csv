@@ -1,0 +1,33 @@
+team,abbr,conference,division,division_rank,wins,losses,ties,stadium,city,state,lat,lon
+Buffalo Bills,BUF,AFC,East,1,10,2,0,Highmark Stadium,Orchard Park,NY,42.77306,-78.79222
+New England Patriots,NE,AFC,East,2,7,5,0,Gillette Stadium,Foxborough,MA,42.091,-71.264
+New York Jets,NYJ,AFC,East,3,4,8,0,MetLife Stadium,East Rutherford,NJ,40.81361,-74.07444
+Miami Dolphins,MIA,AFC,East,4,1,11,0,Hard Rock Stadium,Miami Gardens,FL,25.95806,-80.23889
+Pittsburgh Steelers,PIT,AFC,North,1,8,4,0,Acrisure Stadium,Pittsburgh,PA,40.44667,-80.01583
+Cincinnati Bengals,CIN,AFC,North,2,8,4,0,Paycor Stadium,Cincinnati,OH,39.095,-84.516
+Cleveland Browns,CLE,AFC,North,3,7,5,0,Huntington Bank Field,Cleveland,OH,41.50611,-81.69944
+Baltimore Ravens,BAL,AFC,North,4,4,8,0,M&T Bank Stadium,Baltimore,MD,39.27806,-76.62278
+Jacksonville Jaguars,JAX,AFC,South,1,8,4,0,EverBank Stadium,Jacksonville,FL,30.32389,-81.6375
+Houston Texans,HOU,AFC,South,2,5,7,0,Reliant Stadium,Houston,TX,29.68472,-95.41083
+Indianapolis Colts,IND,AFC,South,3,3,9,0,Lucas Oil Stadium,Indianapolis,IN,39.760056,-86.163806
+Tennessee Titans,TEN,AFC,South,4,2,10,0,Nissan Stadium,Nashville,TN,36.16639,-86.77139
+Denver Broncos,DEN,AFC,West,1,9,3,0,Empower Field at Mile High,Denver,CO,39.74389,-105.02
+Kansas City Chiefs,KC,AFC,West,2,9,3,0,Arrowhead Stadium,Kansas City,MO,39.04889,-94.48389
+Las Vegas Raiders,LV,AFC,West,3,5,7,0,Allegiant Stadium,Paradise,NV,36.09056,-115.18389
+Los Angeles Chargers,LAC,AFC,West,4,1,11,0,SoFi Stadium,Inglewood,CA,33.953,-118.339
+New York Giants,NYG,NFC,East,1,7,4,1,MetLife Stadium,East Rutherford,NJ,40.81361,-74.07444
+Washington Commanders,WAS,NFC,East,2,5,6,1,Northwest Stadium,Landover,MD,38.90778,-76.86444
+Dallas Cowboys,DAL,NFC,East,3,5,8,0,AT&T Stadium,Arlington,TX,32.74778,-97.09278
+Philadelphia Eagles,PHI,NFC,East,4,4,8,0,Lincoln Financial Field,Philadelphia,PA,39.90083,-75.1675
+Chicago Bears,CHI,NFC,North,1,10,2,0,Soldier Field,Chicago,IL,41.8623,-87.6167
+Detroit Lions,DET,NFC,North,2,9,3,0,Ford Field,Detroit,MI,42.34,-83.04556
+Minnesota Vikings,MIN,NFC,North,3,9,3,0,U.S. Bank Stadium,Minneapolis,MN,44.974,-93.258
+Green Bay Packers,GB,NFC,North,4,7,5,0,Lambeau Field,Green Bay,WI,44.50139,-88.06222
+Carolina Panthers,CAR,NFC,South,1,6,6,0,Bank of America Stadium,Charlotte,NC,35.22583,-80.85278
+Tampa Bay Buccaneers,TB,NFC,South,2,4,8,0,Raymond James Stadium,Tampa,FL,27.97583,-82.50333
+Atlanta Falcons,ATL,NFC,South,3,3,9,0,Mercedes-Benz Stadium,Atlanta,GA,33.75556,-84.4
+New Orleans Saints,NO,NFC,South,4,3,9,0,Caesars Superdome,New Orleans,LA,29.95083,-90.08111
+San Francisco 49ers,SF,NFC,West,1,11,1,0,Levi's Stadium,Santa Clara,CA,37.403,-121.97
+Seattle Seahawks,SEA,NFC,West,2,7,5,0,Lumen Field,Seattle,WA,47.5952,-122.3316
+Los Angeles Rams,LAR,NFC,West,3,7,5,0,SoFi Stadium,Inglewood,CA,33.953,-118.339
+Arizona Cardinals,ARI,NFC,West,4,4,9,0,State Farm Stadium,Glendale,AZ,33.528,-112.263

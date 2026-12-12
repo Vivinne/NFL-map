@@ -1,0 +1,45 @@
+.switch {
+  display: flex;
+  align-items: center;
+  flex: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+}
+
+.slash {
+  color: var(--disabled);
+  font-size: var(--fs-secondary);
+}
+
+.option {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  padding: 0 var(--s2);
+  border: 0;
+  background: transparent;
+  font-family: var(--font);
+  font-size: var(--fs-secondary);
+  line-height: var(--lh-secondary);
+  font-weight: var(--w-regular);
+  color: var(--ink3);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.option[data-selected] {
+  color: var(--ink);
+  font-weight: var(--w-semibold);
+}
+
+.option:active {
+  background: var(--pressed);
+  transform: translateY(var(--press-offset));
+}
+
+.option:focus-visible {
+  outline: var(--focus-ring) solid var(--focus);
+  outline-offset: calc(var(--focus-ring) * -1);
+}

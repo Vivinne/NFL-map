@@ -1,0 +1,8 @@
+.dot {
+  display: inline-block;
+  width: var(--dot);
+  height: var(--dot);
+  border-radius: 50%;
+  margin-right: var(--s2);
+  flex: none;
+}
