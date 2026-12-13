@@ -1,10 +1,10 @@
 "use client";
 import { useLocale } from "../../core/locale";
-import { activeConference, type Filter } from "../../core/view";
+import type { Filter } from "../../core/view";
 import { isDivisionFilter } from "../../core/visibility";
 import type { MessageKey } from "../../data/i18n/messages";
 import { getLogo } from "../../data/logos/logos";
-import { CONFERENCES, DIVISIONS, formatRecord, getDivision, getDivisionLeader, type DivisionId, type Team } from "../../data/teams";
+import { CONFERENCES, DIVISIONS, formatRecord, getDivision, getDivisionLeader, type DivisionId } from "../../data/teams";
 import { Dot, TeamLogo } from "../../shared/ui";
 import { divisionColors, size } from "../../shared/tokens/tokens";
 import styles from "./Standings.module.css";
@@ -12,10 +12,12 @@ import styles from "./Standings.module.css";
 export interface StandingsProps {
   filter: Filter;
   onTeamClick: (abbr: string) => void;
+  onDivisionClick: (division: DivisionId) => void;
 }
 
-/** F3: division leaders (All / AFC / NFC) or one division's full table (SPEC R9). */
-export function Standings({ filter, onTeamClick }: StandingsProps) {
+/** F3: the list beside the map. All / AFC / NFC: one row per division (with its leader) that
+ *  opens the division. A division: its four teams, each opening the team (SPEC v6 R9). */
+export function Standings({ filter, onTeamClick, onDivisionClick }: StandingsProps) {
   const { t } = useLocale();
   if (isDivisionFilter(filter)) {
     const division = filter as DivisionId;
@@ -26,28 +28,42 @@ export function Standings({ filter, onTeamClick }: StandingsProps) {
             <Dot color={divisionColors[division]} />
             {t(`division.${division}` as MessageKey)}
           </h2>
-          <p className={styles.subtitle}>{t("division.subtitle")}</p>
+          <p className={styles.subtitle}>{t("browse.divisionHint")}</p>
         </header>
-        <DivisionTable division={division} highlight={null} onTeamClick={onTeamClick} />
+        <ul className={styles.list}>
+          {getDivision(division).map((team) => (
+            <li key={team.abbr}>
+              <button type="button" className={styles.row} onClick={() => onTeamClick(team.abbr)}>
+                <span className={styles.rank}>{team.divisionRank}</span>
+                <TeamLogo src={getLogo(team.abbr)} abbr={team.abbr} size={size.leaderLogo} color={divisionColors[team.division]} />
+                <span className={styles.rowText}>
+                  <span className={styles.teamName}>{t(`team.${team.abbr}` as MessageKey)}</span>
+                  <span className={styles.meta}>{team.stadium}</span>
+                </span>
+                <span className={styles.record}>{formatRecord(team)}</span>
+                <span className={styles.chevron} aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
     );
   }
-  const conference = activeConference(filter);
+  const conference = filter === "afc" || filter === "nfc" ? filter : null;
   const groups = CONFERENCES.filter((c) => !conference || c === conference);
   return (
     <section className={styles.panel}>
       <header className={styles.header}>
-        <h2 className={styles.title}>{t("leaders.title")}</h2>
-        <p className={styles.subtitle}>{t("leaders.subtitle")}</p>
+        <h2 className={styles.title}>{conference ? t(`filter.${conference}`) : t("browse.titleAll")}</h2>
+        <p className={styles.subtitle}>{t("browse.hint")}</p>
       </header>
       {groups.map((c) => (
         <div key={c} className={styles.group}>
-          <h3 className={styles.groupTitle}>{t(`group.${c}`)}</h3>
+          {!conference && <h3 className={styles.groupTitle}>{t(`filter.${c}`)}</h3>}
           <ul className={styles.list}>
-            {DIVISIONS.filter((d) => d.startsWith(c)).map((d) => {
-              const leader = getDivisionLeader(d);
-              return leader ? <LeaderRow key={d} team={leader} onTeamClick={onTeamClick} /> : null;
-            })}
+            {DIVISIONS.filter((d) => d.startsWith(c)).map((d) => (
+              <DivisionRow key={d} division={d} onClick={() => onDivisionClick(d)} />
+            ))}
           </ul>
         </div>
       ))}
@@ -55,20 +71,27 @@ export function Standings({ filter, onTeamClick }: StandingsProps) {
   );
 }
 
-function LeaderRow({ team, onTeamClick }: { team: Team; onTeamClick: (abbr: string) => void }) {
+function DivisionRow({ division, onClick }: { division: DivisionId; onClick: () => void }) {
   const { t } = useLocale();
+  const leader = getDivisionLeader(division);
   return (
     <li>
-      <button type="button" className={styles.leaderRow} onClick={() => onTeamClick(team.abbr)}>
-        <TeamLogo src={getLogo(team.abbr)} abbr={team.abbr} size={size.leaderLogo} color={divisionColors[team.division]} />
-        <span className={styles.leaderText}>
-          <span className={styles.teamName}>{t(`team.${team.abbr}` as MessageKey)}</span>
-          <span className={styles.meta}>
-            <Dot color={divisionColors[team.division]} />
-            {t(`division.${team.division}` as MessageKey)}
+      <button type="button" className={styles.row} onClick={onClick}>
+        {leader && (
+          <TeamLogo src={getLogo(leader.abbr)} abbr={leader.abbr} size={size.leaderLogo} color={divisionColors[division]} />
+        )}
+        <span className={styles.rowText}>
+          <span className={styles.teamName}>
+            <Dot color={divisionColors[division]} />
+            {t(`division.${division}` as MessageKey)}
           </span>
+          {leader && (
+            <span className={styles.meta}>
+              {t("browse.leader", { team: t(`team.${leader.abbr}` as MessageKey), record: formatRecord(leader) })}
+            </span>
+          )}
         </span>
-        <span className={styles.record}>{formatRecord(team)}</span>
+        <span className={styles.chevron} aria-hidden="true" />
       </button>
     </li>
   );

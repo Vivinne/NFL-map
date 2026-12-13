@@ -11,13 +11,15 @@ import styles from "./TeamDetail.module.css";
 export interface TeamDetailProps {
   team: Team;
   onBack: () => void;
+  /** Where the back button goes, e.g. the division name or the previous team. */
+  backLabel: string;
   onClose: () => void;
   /** Division table supplied by the shell (features do not import each other). */
   standings: ReactNode;
 }
 
 /** F4: one team's details (SPEC R10, R11). */
-export function TeamDetail({ team, onBack, onClose, standings }: TeamDetailProps) {
+export function TeamDetail({ team, onBack, backLabel, onClose, standings }: TeamDetailProps) {
   const { t } = useLocale();
   const division = t(`division.${team.division}` as MessageKey);
   const rows: [MessageKey, string][] = [
@@ -29,9 +31,9 @@ export function TeamDetail({ team, onBack, onClose, standings }: TeamDetailProps
   return (
     <section className={styles.panel}>
       <div className={styles.nav}>
-        <Button onClick={onBack} className={styles.back}>
-          <span aria-hidden="true">‹</span>
-          {t("detail.back")}
+        <Button onClick={onBack} className={styles.back} aria-label={t("detail.backToList", { name: backLabel })}>
+          <span aria-hidden="true" className={styles.backArrow} />
+          {backLabel}
         </Button>
         <Button variant="icon" onClick={onClose} aria-label={t("detail.close")}>
           <span aria-hidden="true" className={styles.close}>×</span>

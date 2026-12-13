@@ -13,6 +13,7 @@ import { LanguageSwitch } from "../features/language-switch";
 import { SourceNote } from "../features/source-note";
 import { StadiumMap } from "../features/stadium-map";
 import { DivisionTable, Standings } from "../features/standings";
+import { TeamSearch } from "../features/team-search";
 import { TeamDetail } from "../features/team-detail";
 import { BottomDrawer, DrawerProvider, useDrawer } from "../layout/bottom-drawer";
 import { PageLayout } from "../layout/page-layout";
@@ -63,12 +64,32 @@ function MapApp({ prefix }: { prefix: string }) {
   const { lang, setLang, t } = useLocale();
   const drawer = useDrawer();
   const mode = useLayoutMode();
+  // Team to bring into view when it was picked from the list or the search (not from the map).
+  const [focus, setFocus] = useState<{ abbr: string; n: number } | null>(null);
 
   const deps: FlowDeps = useMemo(() => ({ state, restore, lang, prefix }), [state, restore, lang, prefix]);
 
-  const onTeamClick = useCallback(
+  const onMapTeamClick = useCallback(
     (abbr: string) => selectTeam(deps, abbr, () => drawer.setOpen(true)),
     [deps, drawer],
+  );
+  const onListTeamClick = useCallback(
+    (abbr: string) => {
+      setFocus((f) => ({ abbr, n: (f?.n ?? 0) + 1 }));
+      selectTeam(deps, abbr, () => drawer.setOpen(true));
+    },
+    [deps, drawer],
+  );
+  const onSearchSelect = useCallback(
+    (abbr: string) => {
+      const team = getTeam(abbr);
+      if (team && !getVisibleTeams(deps.state.filter).some((v) => v.abbr === team.abbr)) {
+        // A team outside the current filter: show it among all teams.
+        changeFilter(deps, "all");
+      }
+      onListTeamClick(abbr);
+    },
+    [deps, onListTeamClick],
   );
 
   // Esc equals the close button (SPEC R13).
@@ -90,47 +111,58 @@ function MapApp({ prefix }: { prefix: string }) {
   if (!mode) return null;
 
   const team = getTeam(state.team);
+  const previous = getTeam(state.trail[state.trail.length - 1]);
+  const listLabel = isDivisionFilter(state.filter)
+    ? t(`division.${state.filter}` as MessageKey)
+    : t(`filter.${state.filter}` as MessageKey);
+  const backLabel = previous ? t(`team.${previous.abbr}` as MessageKey) : listLabel;
+
   const panelContent = team ? (
     <TeamDetail
       key={team.abbr}
       team={team}
+      backLabel={backLabel}
       onBack={() => goBack(deps)}
       onClose={() => closeAll(deps)}
-      standings={<DivisionTable division={team.division} highlight={team.abbr} onTeamClick={onTeamClick} />}
+      standings={<DivisionTable division={team.division} highlight={team.abbr} onTeamClick={onListTeamClick} />}
     />
   ) : (
-    <Standings filter={state.filter} onTeamClick={onTeamClick} />
+    <Standings
+      filter={state.filter}
+      onTeamClick={onListTeamClick}
+      onDivisionClick={(d) => changeFilter(deps, d)}
+    />
   );
 
-  const panelTitle = team
-    ? t(`team.${team.abbr}` as MessageKey)
-    : isDivisionFilter(state.filter)
-      ? t(`division.${state.filter}` as MessageKey)
-      : t("leaders.title");
+  const panelLabel = team ? t(`team.${team.abbr}` as MessageKey) : listLabel;
+  const contentKey = `${state.filter}:${state.team ?? ""}`;
 
   const panel =
     mode === "desktop" ? (
-      <SidePanel label={panelTitle}>
+      <SidePanel label={panelLabel} contentKey={contentKey}>
         {panelContent}
         <SourceNote />
       </SidePanel>
     ) : (
       <BottomDrawer
-        title={panelTitle}
+        label={panelLabel}
         expandLabel={t("drawer.expand")}
         collapseLabel={t("drawer.collapse")}
-        contentKey={`${state.filter}:${state.team ?? ""}`}
+        contentKey={contentKey}
       >
         {panelContent}
         <SourceNote />
       </BottomDrawer>
     );
 
+  const focusTeam = focus && focus.abbr === state.team ? getTeam(focus.abbr) : null;
+
   return (
     <div lang={lang === "zh" ? "zh-Hant" : "en"} style={{ height: "100%" }}>
       <PageLayout
         mode={mode}
         brand={t("app.title")}
+        search={<TeamSearch onSelect={onSearchSelect} />}
         filters={<FilterBar filter={state.filter} onChange={(f) => changeFilter(deps, f)} />}
         language={<LanguageSwitch onChange={(l) => changeLanguage(deps, l, setLang)} />}
         map={
@@ -141,9 +173,16 @@ function MapApp({ prefix }: { prefix: string }) {
               fitKey={`${state.filter}:${mode}`}
               logoSize={getLogoSize(state.filter, mode)}
               emphasis={(abbr) => getEmphasis(abbr, state.team)}
-              onTeamClick={onTeamClick}
-              coverPx={mode === "mobile" ? size.drawerPeek : 0}
-              coverRatio={mode === "mobile" && drawer.open ? size.drawerOpenRatio : 0}
+              onTeamClick={onMapTeamClick}
+              onBackgroundClick={() => (state.team ? closeAll(deps) : drawer.setOpen(false))}
+              focus={focusTeam}
+              focusKey={focus?.n ?? 0}
+              showLabels={isDivisionFilter(state.filter)}
+              insets={{
+                top: mode === "mobile" ? size.overlayMobile : size.overlayDesktop,
+                bottom: mode === "mobile" ? size.drawerPeek : 0,
+                bottomRatio: mode === "mobile" && drawer.open ? size.drawerOpenRatio : 0,
+              }}
             />
           </MapErrorBoundary>
         }

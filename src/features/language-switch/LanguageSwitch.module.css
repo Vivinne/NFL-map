@@ -2,6 +2,11 @@
   display: flex;
   align-items: center;
   flex: none;
+  height: var(--touch);
+  padding: 0 var(--s1);
+  border-radius: var(--pill);
+  background: var(--surface);
+  box-shadow: var(--float-shadow);
 }
 
 .item {
@@ -15,8 +20,9 @@
 }
 
 .option {
-  min-width: var(--touch);
+  min-width: var(--pointer);
   min-height: var(--touch);
+  border-radius: var(--pill);
   padding: 0 var(--s2);
   border: 0;
   background: transparent;

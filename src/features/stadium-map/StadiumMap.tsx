@@ -10,8 +10,17 @@ import type { Emphasis, FitTarget } from "../../core/visibility";
 import { Button, TeamLogo } from "../../shared/ui";
 import { colors, divisionColors, mapFit, mapLogo, motion } from "../../shared/tokens/tokens";
 import { spreadLogos } from "./layout";
-import { easeInOut, fitPoints, IDENTITY, lerp, zoomAt, type ViewTransform } from "./transform";
+import { centerOn, clampView, easeInOut, fitPoints, IDENTITY, lerp, zoomAt, type Box, type ViewTransform } from "./transform";
 import styles from "./StadiumMap.module.css";
+
+export interface MapInsets {
+  /** Space covered by floating controls at the top, in px. */
+  top: number;
+  /** Space always covered at the bottom (collapsed sheet), in px. */
+  bottom: number;
+  /** Extra share of the height covered right now (expanded sheet), 0 to 1. */
+  bottomRatio: number;
+}
 
 export interface StadiumMapProps {
   teams: Team[];
@@ -21,11 +30,20 @@ export interface StadiumMapProps {
   logoSize: number;
   emphasis: (abbr: string) => Emphasis;
   onTeamClick: (abbr: string) => void;
-  /** Bottom strip always covered by another element (the collapsed mobile drawer), in px. */
-  coverPx?: number;
-  /** Share of the height covered right now (the open mobile drawer); 0 when nothing covers it. */
-  coverRatio?: number;
+  /** A tap on the map itself (not on a logo or control). */
+  onBackgroundClick?: () => void;
+  /** Team to bring into view, e.g. after picking it from the list or search. */
+  focus?: Team | null;
+  /** Changes each time the same team should be brought into view again. */
+  focusKey?: number;
+  /** Always show team names under the logos (few teams on screen). */
+  showLabels?: boolean;
+  insets?: MapInsets;
 }
+
+const NO_INSETS: MapInsets = { top: 0, bottom: 0, bottomRatio: 0 };
+const TAP_TOLERANCE = 6;
+const WHEEL_STEP = 1.15;
 
 interface Size {
   width: number;
@@ -50,7 +68,7 @@ function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** F2: the map, the logos and the zoom controls. Reports logo clicks only. */
+/** F2: the map, the logos and the zoom controls. Reports clicks only. */
 export function StadiumMap({
   teams,
   fitTarget,
@@ -58,13 +76,16 @@ export function StadiumMap({
   logoSize,
   emphasis,
   onTeamClick,
-  coverPx = 0,
-  coverRatio = 0,
+  onBackgroundClick,
+  focus = null,
+  focusKey = 0,
+  showLabels = false,
+  insets = NO_INSETS,
 }: StadiumMapProps) {
   const { t } = useLocale();
   const containerRef = useRef<HTMLDivElement>(null);
   const { width, height } = useSize(containerRef);
-  const [view, setView] = useState<ViewTransform>(IDENTITY);
+  const [view, setViewRaw] = useState<ViewTransform>(IDENTITY);
   const viewRef = useRef(view);
   viewRef.current = view;
   const animation = useRef<number | null>(null);
@@ -73,15 +94,36 @@ export function StadiumMap({
   const projection: GeoProjection | null = useMemo(() => {
     if (width === 0 || height === 0) return null;
     const pad = mapFit.overviewPadding;
-    return geoAlbersUsa().fitExtent([[pad, pad], [width - pad, height - pad - coverPx]], lower48);
-  }, [width, height, coverPx]);
-  const covered = Math.max(coverPx, Math.round(coverRatio * height));
+    return geoAlbersUsa().fitExtent(
+      [[pad, pad + insets.top], [width - pad, height - pad - insets.bottom]],
+      lower48,
+    );
+  }, [width, height, insets.top, insets.bottom]);
 
   const paths = useMemo(() => {
     if (!projection) return null;
     const path = geoPath(projection);
-    return { land: path(lower48) ?? "", borders: path(stateBorders) ?? "" };
+    return { land: path(lower48) ?? "", borders: path(stateBorders) ?? "", box: path.bounds(lower48) as Box };
   }, [projection]);
+
+  // Every view change passes through here: zoom never below the whole US, and the US never leaves the screen.
+  const constrain = useCallback(
+    (v: ViewTransform): ViewTransform => {
+      if (!paths) return v;
+      const k = Math.min(mapFit.maxZoom, Math.max(mapFit.minZoom, v.k));
+      return clampView({ ...v, k }, paths.box, width, height, mapFit.overviewPadding);
+    },
+    [paths, width, height],
+  );
+  const setView = useCallback(
+    (next: ViewTransform | ((v: ViewTransform) => ViewTransform)) =>
+      setViewRaw((v) => constrain(typeof next === "function" ? next(v) : next)),
+    [constrain],
+  );
+
+  const covered = Math.max(insets.bottom, Math.round(insets.bottomRatio * height));
+  const visibleTop = insets.top;
+  const visibleHeight = Math.max(1, height - covered - insets.top);
 
   const targetFor = useCallback(
     (target: FitTarget): ViewTransform => {
@@ -89,26 +131,31 @@ export function StadiumMap({
       const pts = target.points
         .map((p) => projection(p))
         .filter((p): p is [number, number] => p !== null);
-      return fitPoints(pts, width, height - covered, mapFit.divisionInset, mapFit.maxZoom);
+      const fit = fitPoints(pts, width, visibleHeight, mapFit.divisionInset, mapFit.maxZoom);
+      return { ...fit, y: fit.y + visibleTop };
     },
-    [projection, width, height, covered],
+    [projection, width, visibleHeight, visibleTop],
   );
 
-  const animateTo = useCallback((next: ViewTransform, instant = false) => {
-    if (animation.current !== null) cancelAnimationFrame(animation.current);
-    if (instant || prefersReducedMotion()) {
-      setView(next);
-      return;
-    }
-    const from = viewRef.current;
-    const start = performance.now();
-    const step = (now: number) => {
-      const p = Math.min(1, (now - start) / motion.mapMs);
-      setView(lerp(from, next, easeInOut(p)));
-      animation.current = p < 1 ? requestAnimationFrame(step) : null;
-    };
-    animation.current = requestAnimationFrame(step);
-  }, []);
+  const animateTo = useCallback(
+    (next: ViewTransform, instant = false) => {
+      if (animation.current !== null) cancelAnimationFrame(animation.current);
+      const goal = constrain(next);
+      if (instant || prefersReducedMotion()) {
+        setView(goal);
+        return;
+      }
+      const from = viewRef.current;
+      const start = performance.now();
+      const step = (now: number) => {
+        const p = Math.min(1, (now - start) / motion.mapMs);
+        setViewRaw(lerp(from, goal, easeInOut(p)));
+        animation.current = p < 1 ? requestAnimationFrame(step) : null;
+      };
+      animation.current = requestAnimationFrame(step);
+    },
+    [constrain, setView],
+  );
 
   // Refit when the filter changes; the first fit (page load or restore) is instant.
   useEffect(() => {
@@ -117,30 +164,47 @@ export function StadiumMap({
     hasFitted.current = true;
   }, [fitKey, projection, covered]);
 
-  useEffect(() => () => {
-    if (animation.current !== null) cancelAnimationFrame(animation.current);
-  }, []);
+  // Bring a chosen team into the visible part of the map.
+  useEffect(() => {
+    if (!projection || !focus) return;
+    const p = projection([focus.lon, focus.lat]);
+    if (!p) return;
+    const k = Math.max(viewRef.current.k, mapFit.focusZoom);
+    const c = centerOn(p, k, width, visibleHeight);
+    animateTo({ ...c, y: c.y + visibleTop });
+  }, [focus?.abbr, focusKey, projection]);
+
+  useEffect(
+    () => () => {
+      if (animation.current !== null) cancelAnimationFrame(animation.current);
+    },
+    [],
+  );
 
   const zoomBy = (factor: number) =>
-    animateTo(zoomAt(viewRef.current, factor, width / 2, height / 2, mapFit.minZoom, mapFit.maxZoom));
+    animateTo(zoomAt(viewRef.current, factor, width / 2, visibleTop + visibleHeight / 2, mapFit.minZoom, mapFit.maxZoom));
 
-  // Wheel zoom around the cursor.
   const onWheel = (e: WheelEvent<HTMLDivElement>) => {
     const rect = e.currentTarget.getBoundingClientRect();
-    const factor = e.deltaY < 0 ? 1.15 : 1 / 1.15;
+    const factor = e.deltaY < 0 ? WHEEL_STEP : 1 / WHEEL_STEP;
     setView((v) => zoomAt(v, factor, e.clientX - rect.left, e.clientY - rect.top, mapFit.minZoom, mapFit.maxZoom));
   };
 
-  // Drag to pan, two fingers to pinch.
+  // Drag to pan, two fingers to pinch, a still tap on the map closes the details.
   const pointers = useRef(new Map<number, { x: number; y: number }>());
+  const tapStart = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if ((e.target as HTMLElement).closest("button")) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    tapStart.current = pointers.current.size === 1 ? { x: e.clientX, y: e.clientY, moved: false } : null;
   };
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const prev = pointers.current.get(e.pointerId);
     if (!prev) return;
+    if (tapStart.current && Math.hypot(e.clientX - tapStart.current.x, e.clientY - tapStart.current.y) > TAP_TOLERANCE) {
+      tapStart.current.moved = true;
+    }
     const all = [...pointers.current.entries()];
     if (all.length === 1) {
       const dx = e.clientX - prev.x;
@@ -160,7 +224,10 @@ export function StadiumMap({
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
   };
   const onPointerEnd = (e: PointerEvent<HTMLDivElement>) => {
+    const wasTap = e.type === "pointerup" && pointers.current.size === 1 && tapStart.current && !tapStart.current.moved;
     pointers.current.delete(e.pointerId);
+    if (wasTap) onBackgroundClick?.();
+    tapStart.current = null;
   };
 
   const placed = useMemo(() => {
@@ -173,6 +240,7 @@ export function StadiumMap({
   }, [projection, teams, view, logoSize]);
 
   const byAbbr = useMemo(() => new Map(teams.map((team) => [team.abbr, team])), [teams]);
+  const atOverview = Math.abs(view.k - 1) < 0.01 && Math.abs(view.x) < 1 && Math.abs(view.y) < 1;
 
   return (
     <div
@@ -208,14 +276,16 @@ export function StadiumMap({
         const state = emphasis(p.id);
         const visual = state === "selected" ? logoSize * mapLogo.selectedScale : logoSize;
         const hit = Math.max(visual, mapLogo.minHitArea);
+        const name = t(`team.${team.abbr}` as MessageKey);
         return (
           <button
             key={p.id}
             type="button"
             className={styles.logoButton}
             data-emphasis={state}
-            style={{ left: p.x - hit / 2, top: p.y - hit / 2, width: hit, height: hit, zIndex: state === "selected" ? 2 : 1 }}
-            aria-label={t("map.teamLabel", { team: t(`team.${team.abbr}` as MessageKey), stadium: team.stadium })}
+            data-labelled={showLabels || state === "selected" || undefined}
+            style={{ left: p.x - hit / 2, top: p.y - hit / 2, width: hit, height: hit, zIndex: state === "selected" ? 3 : 1 }}
+            aria-label={t("map.teamLabel", { team: name, stadium: team.stadium })}
             aria-pressed={state === "selected"}
             onClick={() => onTeamClick(team.abbr)}
           >
@@ -226,20 +296,29 @@ export function StadiumMap({
               color={divisionColors[team.division]}
               opacity={state === "dimmed" ? mapLogo.dimOpacity : 1}
             />
+            <span className={styles.label} aria-hidden="true">
+              {name}
+            </span>
           </button>
         );
       })}
-      <div className={styles.zoom} style={{ bottom: `calc(var(--s4) + ${coverPx}px)` }}>
+      <div className={styles.zoom} style={{ bottom: `calc(var(--s4) + ${covered}px)` }}>
         <Button variant="icon" className={styles.zoomButton} aria-label={t("map.zoomIn")} onClick={() => zoomBy(mapFit.zoomStep)}>
           +
         </Button>
         <Button variant="icon" className={styles.zoomButton} aria-label={t("map.zoomOut")} onClick={() => zoomBy(1 / mapFit.zoomStep)}>
           −
         </Button>
-        <Button variant="icon" className={styles.zoomButton} aria-label={t("map.reset")} onClick={() => animateTo(targetFor(fitTarget))}>
-          ⟲
-        </Button>
       </div>
+      {!atOverview && (
+        <Button
+          className={styles.reset}
+          style={{ bottom: `calc(var(--s4) + ${covered}px)` }}
+          onClick={() => animateTo(IDENTITY)}
+        >
+          {t("map.reset")}
+        </Button>
+      )}
     </div>
   );
 }

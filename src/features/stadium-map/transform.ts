@@ -50,3 +50,22 @@ export function lerp(a: ViewTransform, b: ViewTransform, p: number): ViewTransfo
 export function easeInOut(p: number): number {
   return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
 }
+
+export type Box = [[number, number], [number, number]];
+
+/** Keeps the US on screen (SPEC R25): when the map is smaller than the view it stays fully
+ *  inside; when larger, the view stays inside the map. `slack` allows a little overscroll. */
+export function clampView(t: ViewTransform, box: Box, width: number, height: number, slack = 0): ViewTransform {
+  const [[x0, y0], [x1, y1]] = box;
+  const clampAxis = (v: number, a: number, b: number, size: number) => {
+    const lo = Math.min(-a * t.k, size - b * t.k) - slack;
+    const hi = Math.max(-a * t.k, size - b * t.k) + slack;
+    return Math.min(hi, Math.max(lo, v));
+  };
+  return { k: t.k, x: clampAxis(t.x, x0, x1, width), y: clampAxis(t.y, y0, y1, height) };
+}
+
+/** Transform that puts a point at the centre of the visible area at zoom k. */
+export function centerOn(point: [number, number], k: number, width: number, height: number): ViewTransform {
+  return { k, x: width / 2 - point[0] * k, y: height / 2 - point[1] * k };
+}

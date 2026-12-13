@@ -1,7 +1,9 @@
 "use client";
+import { useEffect, useRef } from "react";
 import { useLocale } from "../../core/locale";
-import { isTabEnabled, isTabSelected, nextFilter, activeConference, type Filter, type FilterTab } from "../../core/view";
-import { DIRECTIONS, divisionOf } from "../../data/teams";
+import type { Filter } from "../../core/view";
+import type { MessageKey } from "../../data/i18n/messages";
+import { CONFERENCES, DIVISIONS } from "../../data/teams";
 import { divisionColors } from "../../shared/tokens/tokens";
 import styles from "./FilterBar.module.css";
 
@@ -10,46 +12,64 @@ export interface FilterBarProps {
   onChange: (filter: Filter) => void;
 }
 
-const GROUPS: FilterTab[] = ["all", "afc", "nfc"];
+/** All, then each conference followed by its divisions once that conference is in use. */
+export function chipsFor(filter: Filter): Filter[] {
+  const conference = filter === "all" ? null : (filter.split("-")[0] as (typeof CONFERENCES)[number]);
+  return [
+    "all",
+    ...CONFERENCES.flatMap((c) => [c as Filter, ...(c === conference ? DIVISIONS.filter((d) => d.startsWith(`${c}-`)) : [])]),
+  ];
+}
 
-/** F1: text tabs for All / AFC / NFC and the four directions (SPEC R1, R2). */
+/** F1: one row of chips floating over the map. Every chip names exactly what it shows.
+ *  A conference's division chips appear once that conference is chosen; tapping the
+ *  selected chip again steps back out (SPEC v6 R1, R2). */
 export function FilterBar({ filter, onChange }: FilterBarProps) {
   const { t } = useLocale();
-  const conference = activeConference(filter);
+  const barRef = useRef<HTMLElement>(null);
 
-  const renderTab = (tab: FilterTab) => {
-    const selected = isTabSelected(filter, tab);
-    const enabled = isTabEnabled(filter, tab);
-    const isDirection = !GROUPS.includes(tab);
-    const underline =
-      isDirection && conference && selected
-        ? divisionColors[divisionOf(conference, tab as (typeof DIRECTIONS)[number])]
-        : undefined;
-    const label = isDirection ? t(`direction.${tab}` as "direction.east") : t(`filter.${tab}` as "filter.all");
-    return (
-      <button
-        key={tab}
-        type="button"
-        className={styles.tab}
-        aria-pressed={selected}
-        disabled={!enabled}
-        data-selected={selected || undefined}
-        style={underline ? { ["--tab-underline" as string]: underline } : undefined}
-        onClick={() => {
-          const next = nextFilter(filter, tab);
-          if (next !== filter) onChange(next);
-        }}
-      >
-        {label}
-      </button>
-    );
-  };
+  // Keep the selected chip on screen when the row is wider than the phone.
+  useEffect(() => {
+    const bar = barRef.current;
+    const chip = bar?.querySelector<HTMLElement>("[data-selected]");
+    if (!bar || !chip) return;
+    const left = chip.offsetLeft;
+    if (left < bar.scrollLeft || left + chip.offsetWidth > bar.scrollLeft + bar.clientWidth) {
+      bar.scrollTo({ left: Math.max(0, left - bar.clientWidth / 2 + chip.offsetWidth / 2), behavior: "smooth" });
+    }
+  }, [filter]);
 
   return (
-    <nav className={styles.bar} aria-label={t("filter.label")}>
-      <div className={styles.group}>{GROUPS.map(renderTab)}</div>
-      <span className={styles.divider} aria-hidden="true" />
-      <div className={styles.group}>{DIRECTIONS.map(renderTab)}</div>
+    <nav ref={barRef} className={styles.bar} aria-label={t("filter.label")}>
+      {chipsFor(filter).map((chip) => {
+        const selected = chip === filter;
+        const isDivision = chip.includes("-");
+        const label = isDivision ? t(`division.${chip}` as MessageKey) : t(`filter.${chip}` as MessageKey);
+        return (
+          <button
+            key={chip}
+            type="button"
+            className={styles.chip}
+            aria-pressed={selected}
+            data-selected={selected || undefined}
+            onClick={() => onChange(selected ? parentOf(chip) : chip)}
+          >
+            {isDivision && (
+              <span
+                className={styles.dot}
+                style={{ background: divisionColors[chip as keyof typeof divisionColors] }}
+                aria-hidden="true"
+              />
+            )}
+            {label}
+          </button>
+        );
+      })}
     </nav>
   );
+}
+
+function parentOf(filter: Filter): Filter {
+  if (filter === "all" || filter === "afc" || filter === "nfc") return "all";
+  return filter.split("-")[0] as Filter;
 }

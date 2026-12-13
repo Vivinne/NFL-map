@@ -50,7 +50,7 @@
   border-top: var(--hairline) solid var(--line);
 }
 
-.leaderRow {
+.row {
   display: flex;
   align-items: center;
   gap: var(--s3);
@@ -65,7 +65,7 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.leaderText {
+.rowText {
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -73,6 +73,8 @@
 }
 
 .teamName {
+  display: flex;
+  align-items: center;
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   font-weight: var(--w-semibold);
@@ -96,13 +98,13 @@
   font-variant-numeric: tabular-nums;
 }
 
-.leaderRow:active,
+.row:active,
 .teamButton:active {
   background: var(--pressed);
   transform: translateY(var(--press-offset));
 }
 
-.leaderRow:focus-visible,
+.row:focus-visible,
 .teamButton:focus-visible {
   outline: var(--focus-ring) solid var(--focus);
   outline-offset: calc(var(--focus-ring) * -1);
@@ -183,4 +185,24 @@
 
 .table .num {
   padding-left: var(--s3);
+}
+
+.row .rank {
+  flex: none;
+  width: var(--s3);
+  text-align: center;
+}
+
+.chevron {
+  flex: none;
+  width: var(--s2);
+  height: var(--s2);
+  margin-right: var(--s1);
+  border-right: var(--underline) solid var(--disabled);
+  border-top: var(--underline) solid var(--disabled);
+  transform: rotate(45deg);
+}
+
+.row:hover .chevron {
+  border-color: var(--ink3);
 }

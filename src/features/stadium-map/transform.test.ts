@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { fitPoints, IDENTITY, zoomAt } from "./transform";
+import { fitPoints, IDENTITY, zoomAt , clampView } from "./transform";
 
 describe("map transform", () => {
   it("fits points into the inset box and centres them", () => {
@@ -25,5 +25,17 @@ describe("map transform", () => {
     const t = zoomAt(IDENTITY, 2, 300, 200, 1, 8);
     expect(300 * t.k + t.x).toBeCloseTo(600 - 300);
     expect((300 - t.x) / t.k).toBeCloseTo(300);
+  });
+});
+
+describe("clampView", () => {
+  const box: [[number, number], [number, number]] = [[20, 20], [780, 480]];
+  it("does not let the map leave the screen at zoom 1", () => {
+    const v = clampView({ k: 1, x: -2000, y: 0 }, box, 800, 500);
+    expect(v.x).toBe(-20);
+  });
+  it("keeps the view inside the map when zoomed in", () => {
+    const v = clampView({ k: 4, x: 500, y: 0 }, box, 800, 500);
+    expect(v.x).toBe(-80);
   });
 });

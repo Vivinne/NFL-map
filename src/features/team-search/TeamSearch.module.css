@@ -1,0 +1,132 @@
+.search {
+  position: relative;
+  pointer-events: auto;
+}
+
+.box {
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  height: var(--touch);
+  padding: 0 var(--s1) 0 var(--s4);
+  border-radius: var(--pill);
+  background: var(--surface);
+  box-shadow: var(--float-shadow);
+}
+
+.icon {
+  position: relative;
+  flex: none;
+  width: var(--s3);
+  height: var(--s3);
+  border: var(--underline) solid var(--ink3);
+  border-radius: 50%;
+  margin-right: var(--s1);
+}
+
+.icon::after {
+  content: "";
+  position: absolute;
+  right: calc(var(--s1) * -1);
+  bottom: calc(var(--s1) * -1);
+  width: var(--underline);
+  height: var(--s1);
+  background: var(--ink3);
+  transform: rotate(-45deg);
+}
+
+.input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font-family: var(--font);
+  font-size: var(--fs-input);
+  color: var(--ink);
+  outline: none;
+}
+
+.input::placeholder {
+  color: var(--ink3);
+}
+
+.input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.box:focus-within {
+  outline: var(--focus-ring) solid var(--focus);
+}
+
+.clear {
+  flex: none;
+  width: var(--pointer);
+  height: var(--pointer);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ink3);
+  font-size: var(--fs-title);
+  cursor: pointer;
+}
+
+.results {
+  position: absolute;
+  top: calc(100% + var(--s2));
+  left: 0;
+  right: 0;
+  z-index: 20;
+  margin: 0;
+  padding: var(--s1) 0;
+  list-style: none;
+  border-radius: var(--r-drawer);
+  background: var(--surface);
+  box-shadow: var(--float-shadow);
+}
+
+.result {
+  display: flex;
+  align-items: center;
+  gap: var(--s3);
+  min-height: var(--table-row);
+  padding: 0 var(--s4);
+  cursor: pointer;
+}
+
+.result[aria-selected="true"],
+.result:hover {
+  background: var(--selected-row);
+}
+
+.resultText {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.name {
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  font-weight: var(--w-semibold);
+  color: var(--ink);
+}
+
+.meta {
+  font-size: var(--fs-caption);
+  line-height: var(--lh-caption);
+  color: var(--ink3);
+}
+
+.record {
+  font-size: var(--fs-body);
+  color: var(--ink2);
+  font-variant-numeric: tabular-nums;
+}
+
+.empty {
+  padding: var(--s3) var(--s4);
+  font-size: var(--fs-body);
+  color: var(--ink3);
+}

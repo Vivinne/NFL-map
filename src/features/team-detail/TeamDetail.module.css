@@ -12,7 +12,17 @@
 }
 
 .back {
-  color: var(--ink2);
+  color: var(--focus);
+  font-weight: var(--w-medium);
+}
+
+.backArrow {
+  width: var(--s2);
+  height: var(--s2);
+  margin-left: var(--s1);
+  border-left: var(--underline) solid currentColor;
+  border-bottom: var(--underline) solid currentColor;
+  transform: rotate(45deg);
 }
 
 .close {

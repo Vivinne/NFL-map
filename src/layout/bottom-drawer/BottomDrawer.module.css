@@ -6,10 +6,10 @@
   z-index: 10;
   display: flex;
   flex-direction: column;
-  height: var(--drawer-peek);
+  height: calc(var(--drawer-peek) + env(safe-area-inset-bottom));
   background: var(--surface);
   border-radius: var(--r-drawer) var(--r-drawer) 0 0;
-  box-shadow: 0 calc(var(--s1) * -1) var(--s6) var(--shadow);
+  box-shadow: var(--float-shadow);
   transition: height var(--drawer-ms) ease;
   padding-bottom: env(safe-area-inset-bottom);
 }
@@ -24,10 +24,11 @@
   }
 }
 
-.grabberButton {
+.handle {
   flex: none;
   display: flex;
   justify-content: center;
+  align-items: center;
   width: 100%;
   min-height: var(--s6);
   padding: 0;
@@ -37,69 +38,16 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.grabberButton:focus-visible {
+.handle:focus-visible {
   outline: var(--focus-ring) solid var(--focus);
   outline-offset: calc(var(--focus-ring) * -1);
 }
 
 .grabber {
-  flex: none;
   width: var(--grabber-w);
   height: var(--grabber-h);
-  margin-top: var(--s2);
   border-radius: var(--grabber-h);
   background: var(--grabber);
-}
-
-.bar {
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex: none;
-  padding: 0 var(--s2) 0 var(--s4);
-}
-
-.drawer[data-open] .bar {
-  display: none;
-}
-
-.title {
-  margin: 0;
-  font-size: var(--fs-title);
-  line-height: var(--lh-title);
-  font-weight: var(--w-semibold);
-  color: var(--ink);
-}
-
-.toggle {
-  min-width: var(--touch);
-  min-height: var(--touch);
-  border: 0;
-  background: transparent;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--r-small);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.toggle:active {
-  background: var(--pressed);
-  transform: translateY(var(--press-offset));
-}
-
-.toggle:focus-visible {
-  outline: var(--focus-ring) solid var(--focus);
-}
-
-.chevron {
-  width: var(--s2);
-  height: var(--s2);
-  border-left: var(--focus-ring) solid var(--ink2);
-  border-top: var(--focus-ring) solid var(--ink2);
-  transform: translateY(calc(var(--s1) / 2)) rotate(45deg);
 }
 
 .content {
@@ -107,12 +55,26 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--s3) var(--s4) var(--s6);
+  padding: 0 var(--s4) var(--s6);
   display: flex;
   flex-direction: column;
   gap: var(--s6);
 }
 
 .drawer:not([data-open]) .content {
+  overflow: hidden;
+}
+
+/* Collapsed: only the heading of the panel shows (title and hint, or the team's name). */
+.drawer:not([data-open]) .content > :not(section),
+.drawer:not([data-open]) .content > section > :not(:first-child):not(header) {
   visibility: hidden;
+}
+
+.cover {
+  position: absolute;
+  inset: var(--s6) 0 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
 }

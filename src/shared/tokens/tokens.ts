@@ -61,13 +61,16 @@ export const weight = { regular: 400, medium: 500, semibold: 600 } as const;
 /** 4 px grid. */
 export const space = { s1: 4, s2: 8, s3: 12, s4: 16, s5: 20, s6: 24 } as const;
 
-export const radius = { small: 8, drawer: 14 } as const;
+export const radius = { small: 8, drawer: 14, pill: 999 } as const;
 
 export const size = {
   headerDesktop: 56,
   headerMobileTop: 48,
   filterRowMobile: 44,
-  sidePanel: 360,
+  sidePanel: 380,
+  /** Height of the floating controls over the map. */
+  overlayDesktop: 56,
+  overlayMobile: 112,
   touchTarget: 44,
   pointerTarget: 36,
   zoomButton: 36,
@@ -83,7 +86,7 @@ export const size = {
   focusRing: 2,
   grabberWidth: 32,
   grabberHeight: 4,
-  drawerPeek: 84,
+  drawerPeek: 96,
   drawerOpenRatio: 0.62,
   pressOffset: 1,
 } as const;
@@ -110,6 +113,8 @@ export const mapFit = {
   overviewPadding: 24,
   divisionInset: 0.22,
   zoomStep: 1.5,
+  /** Zoom used when a team picked from the list is brought into view. */
+  focusZoom: 2.5,
   minZoom: 1,
   maxZoom: 8,
 } as const;
@@ -141,6 +146,7 @@ export const cssVariables: Record<string, string> = {
   "--fs-title": px(type.title[0]),
   "--lh-title": px(type.title[1]),
   "--fs-team": px(type.teamName[0]),
+  "--fs-input": px(type.title[0]),
   "--lh-team": px(type.teamName[1]),
   "--w-regular": String(weight.regular),
   "--w-medium": String(weight.medium),
@@ -153,6 +159,9 @@ export const cssVariables: Record<string, string> = {
   "--s6": px(space.s6),
   "--r-small": px(radius.small),
   "--r-drawer": px(radius.drawer),
+  "--pill": px(radius.pill),
+  "--float-shadow": `0 1px 2px ${colors.shadow}, 0 2px 8px ${colors.shadow}`,
+  "--label-halo": `0 0 2px ${colors.surface}, 0 0 2px ${colors.surface}, 0 0 3px ${colors.surface}`,
   "--header-desktop": px(size.headerDesktop),
   "--header-mobile-top": px(size.headerMobileTop),
   "--filter-row-mobile": px(size.filterRowMobile),

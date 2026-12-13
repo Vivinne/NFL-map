@@ -4,17 +4,18 @@ import { useDrawer } from "./DrawerProvider";
 import styles from "./BottomDrawer.module.css";
 
 export interface BottomDrawerProps {
-  title: string;
+  label: string;
   expandLabel: string;
   collapseLabel: string;
-  /** Changes when the content changes, so the drawer scrolls back to the top. */
+  /** Changes when the content changes, so the sheet scrolls back to the top. */
   contentKey: string;
   children: ReactNode;
 }
 
-/** L3: drawer over the map on mobile. Collapsed it shows only the title and a toggle;
- *  no swipe gesture is needed (SPEC R17). */
-export function BottomDrawer({ title, expandLabel, collapseLabel, contentKey, children }: BottomDrawerProps) {
+/** L3: bottom sheet over the map on mobile. Collapsed, it shows the top of its content
+ *  (title and hint) and the whole collapsed sheet is one tap target to open it. No swipe
+ *  gesture is needed (SPEC v6 R17). */
+export function BottomDrawer({ label, expandLabel, collapseLabel, contentKey, children }: BottomDrawerProps) {
   const { open, setOpen } = useDrawer();
   const scrollRef = useRef<HTMLDivElement>(null);
 
@@ -23,32 +24,22 @@ export function BottomDrawer({ title, expandLabel, collapseLabel, contentKey, ch
   }, [contentKey]);
 
   return (
-    <section className={styles.drawer} data-open={open || undefined} aria-label={title}>
+    <section className={styles.drawer} data-open={open || undefined} aria-label={label}>
       <button
         type="button"
-        className={styles.grabberButton}
+        className={styles.handle}
         aria-expanded={open}
         aria-label={open ? collapseLabel : expandLabel}
         onClick={() => setOpen(!open)}
       >
         <span className={styles.grabber} aria-hidden="true" />
       </button>
-      <div className={styles.bar} onClick={() => setOpen(true)}>
-        <h2 className={styles.title}>{title}</h2>
-        <button
-          type="button"
-          className={styles.toggle}
-          aria-expanded={open}
-          aria-label={expandLabel}
-          tabIndex={-1}
-          onClick={() => setOpen(true)}
-        >
-          <span aria-hidden="true" className={styles.chevron} />
-        </button>
-      </div>
-      <div ref={scrollRef} className={styles.content} inert={!open}>
+      <div ref={scrollRef} className={styles.content}>
         {children}
       </div>
+      {!open && (
+        <button type="button" className={styles.cover} aria-hidden="true" tabIndex={-1} onClick={() => setOpen(true)} />
+      )}
     </section>
   );
 }
